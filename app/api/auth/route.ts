@@ -22,7 +22,7 @@ export async function POST(request: NextRequest) {
     let lastError = null;
     for (const endpoint of endpoints) {
       try {
-        const response = await axios.post(`${baseURL}${endpoint}`, body);
+        const response = await axios.post(`${baseURL}${endpoint}`, body, { timeout: 10000 });
         
         // Backend returns a flat object. We wrap it in a standard ApiResponse for the frontend.
         const responseData = response.data;
@@ -52,10 +52,19 @@ export async function POST(request: NextRequest) {
     }
 
     if (lastError) {
+      let errorMessage = 'Authentication failed';
+      if (lastError.response?.data && typeof lastError.response.data === 'object') {
+        errorMessage = lastError.response.data.error || lastError.response.data.message || errorMessage;
+      } else if (lastError.response?.status >= 500) {
+        errorMessage = 'Backend service unavailable. Please try again in a few moments.';
+      } else if (lastError.code === 'ECONNABORTED' || lastError.message?.includes('timeout')) {
+        errorMessage = 'Authentication request timed out. Please verify server connection.';
+      }
+
       return NextResponse.json(
         { 
           error: true, 
-          message: lastError.response?.data?.error || lastError.response?.data?.message || 'Authentication failed' 
+          message: errorMessage
         }, 
         { status: lastError.response?.status || 401 }
       );
