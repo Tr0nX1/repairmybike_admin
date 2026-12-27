@@ -25,7 +25,9 @@ import {
   Bike,
   Info,
   Banknote,
-  ExternalLink
+  ExternalLink,
+  Printer,
+  MessageCircle
 } from 'lucide-react';
 import { format } from 'date-fns';
 import { UpdateStatusModal } from '@/components/bookings/UpdateStatusModal';
@@ -39,6 +41,8 @@ import { isTerminalBookingStatus } from '@/lib/booking-transitions';
 import { BookingPartsPanel } from '@/components/bookings/BookingPartsPanel';
 import { usePaymentCollection } from '@/hooks/usePaymentCollection';
 import { usePermissions } from '@/hooks/usePermissions';
+import { useShopInfo } from '@/hooks/useShopInfo';
+import { buildWhatsAppReceiptText, buildWhatsAppUrl } from '@/lib/invoice-receipt';
 
 export default function BookingDetailPage() {
   const { id } = useParams();
@@ -53,6 +57,7 @@ export default function BookingDetailPage() {
 
   const { collectPayment } = usePaymentCollection();
   const { isSuperuser, can } = usePermissions();
+  const { shopInfo } = useShopInfo();
   const { data: logs } = useLogs({ booking_id: bookingId }, 1, isSuperuser);
 
   const [statusModalOpen, setStatusModalOpen] = useState(false);
@@ -116,7 +121,16 @@ export default function BookingDetailPage() {
         subtitle={`Created on ${booking.created_at ? format(new Date(booking.created_at), 'MMM dd, yyyy HH:mm') : booking.appointment_date}`}
         badge={{ label: booking.booking_status }}
         actions={
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              className="h-9 text-xs gap-1.5"
+              onClick={() => router.push(`/dashboard/bookings/${booking.id}/invoice`)}
+            >
+              <Printer className="h-3.5 w-3.5" />
+              {booking.payment_status === 'completed' ? 'Receipt / PDF' : 'Invoice'}
+            </Button>
             <Button
               variant="outline"
               size="sm"
@@ -346,22 +360,59 @@ export default function BookingDetailPage() {
                 </div>
               </div>
               
-              {booking.payment_status === 'pending' && (
-                <Button 
-                  className="w-full h-11 bg-green-600 hover:bg-green-700 text-white font-bold uppercase tracking-widest text-[11px] mt-4 shadow-lg shadow-green-900/20"
-                  onClick={() => collectPayment.mutate({
-                    booking_id: bookingId,
-                    amount: parseFloat(booking.total_amount)
-                  })}
-                  disabled={collectPayment.isPending}
-                >
-                  {collectPayment.isPending ? (
-                    <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                  ) : (
-                    <Banknote className="h-4 w-4 mr-2" />
-                  )}
-                  Collect Cash Payment
-                </Button>
+              {booking.payment_status === 'pending' ? (
+                <div className="space-y-2 mt-4">
+                  <Button 
+                    className="w-full h-11 bg-green-600 hover:bg-green-700 text-white font-bold uppercase tracking-widest text-[11px] shadow-lg shadow-green-900/20"
+                    onClick={() => collectPayment.mutate({
+                      booking_id: bookingId,
+                      amount: parseFloat(booking.total_amount)
+                    })}
+                    disabled={collectPayment.isPending}
+                  >
+                    {collectPayment.isPending ? (
+                      <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                    ) : (
+                      <Banknote className="h-4 w-4 mr-2" />
+                    )}
+                    Collect Cash Payment
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    className="w-full h-9 text-slate-300 hover:text-white hover:bg-slate-800 text-[10px] font-bold uppercase tracking-wider"
+                    onClick={() => router.push(`/dashboard/bookings/${booking.id}/invoice`)}
+                  >
+                    <Printer className="h-3.5 w-3.5 mr-1.5" /> Preview Estimate / Invoice
+                  </Button>
+                </div>
+              ) : (
+                <div className="space-y-2.5 mt-4">
+                  <div className="flex items-center justify-center gap-2 rounded-lg bg-emerald-500/15 border border-emerald-500/30 py-2 text-emerald-400 text-[11px] font-bold uppercase tracking-widest">
+                    <CheckCircle2 className="h-4 w-4" /> Paid in Cash
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    <Button
+                      className="h-10 bg-white text-slate-900 hover:bg-slate-100 font-bold uppercase tracking-wider text-[10px]"
+                      onClick={() => router.push(`/dashboard/bookings/${booking.id}/invoice`)}
+                    >
+                      <Printer className="h-3.5 w-3.5 mr-1.5" /> Print / PDF
+                    </Button>
+                    <Button
+                      className="h-10 bg-emerald-600 hover:bg-emerald-700 text-white font-bold uppercase tracking-wider text-[10px]"
+                      onClick={() => {
+                        const text = buildWhatsAppReceiptText(booking, shopInfo);
+                        const url = buildWhatsAppUrl(booking.customer?.phone, text);
+                        if (!url) {
+                          toast.error('Customer phone number missing');
+                          return;
+                        }
+                        window.open(url, '_blank', 'noopener,noreferrer');
+                      }}
+                    >
+                      <MessageCircle className="h-3.5 w-3.5 mr-1.5" /> WhatsApp
+                    </Button>
+                  </div>
+                </div>
               )}
             </CardContent>
           </Card>

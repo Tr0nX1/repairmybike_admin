@@ -68,7 +68,7 @@ export const TopBar = () => {
   );
 
   return (
-    <header className="flex h-12 items-center justify-between border-b bg-white px-3 sm:px-4 shrink-0 z-10 gap-2">
+    <header className="flex h-12 items-center justify-between border-b bg-white px-3 sm:px-4 shrink-0 z-10 gap-2 print:hidden">
       {/* Breadcrumb / Title */}
       <div className="flex items-center gap-2 shrink-0">
         <Button

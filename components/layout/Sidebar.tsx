@@ -247,7 +247,7 @@ export const Sidebar = () => {
   return (
     <>
       <aside className={cn(
-        "hidden lg:flex flex-col border-r bg-white transition-all duration-300 shrink-0",
+        "hidden lg:flex flex-col border-r bg-white transition-all duration-300 shrink-0 print:hidden",
         sidebarCollapsed ? "w-[60px]" : "w-[220px]"
       )}>
         {renderSidebarContent(false)}

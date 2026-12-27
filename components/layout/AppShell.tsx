@@ -44,17 +44,17 @@ export const AppShell = ({ children }: { children: React.ReactNode }) => {
   }, [setCommandPaletteOpen]);
 
   return (
-    <div className="flex h-screen w-full overflow-hidden bg-[#F8FAFC]">
+    <div className="flex h-screen w-full overflow-hidden bg-[#F8FAFC] print:h-auto print:overflow-visible print:bg-white">
       {/* Navigation Sidebar */}
       <Sidebar />
       
       {/* Main Content Area */}
-      <div className="flex flex-1 flex-col overflow-hidden min-w-0">
+      <div className="flex flex-1 flex-col overflow-hidden min-w-0 print:overflow-visible">
         {/* Header / TopBar */}
         <TopBar />
         
         {/* Scrollable Content */}
-        <main className="flex-1 overflow-y-auto p-3 sm:p-6 pt-4">
+        <main className="flex-1 overflow-y-auto p-3 sm:p-6 pt-4 print:overflow-visible print:p-0">
           {isDenied ? (
             <div className="flex flex-col items-center justify-center rounded-xl border bg-white p-8 text-center shadow-sm mt-8 max-w-md mx-auto">
               <h2 className="text-sm font-bold text-slate-900">
