@@ -22,7 +22,7 @@ export const ServiceSelector = ({ bookingId, onServiceAdded }: ServiceSelectorPr
   const [selectedServiceId, setSelectedServiceId] = useState<number | null>(null);
   const debouncedSearch = useDebounce(search, 300);
 
-  const { data: servicesData, isLoading: isLoadingServices } = useServices({ q: debouncedSearch });
+  const { data: servicesData, isLoading: isLoadingServices } = useServices({ search: debouncedSearch });
   const { addService } = useBookingDetail(bookingId);
   const user = useAuthStore((state) => state.user);
 

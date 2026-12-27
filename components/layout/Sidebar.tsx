@@ -33,6 +33,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { useBookingStats } from '@/hooks/useBookingStats';
 
+import { useQueryClient } from '@tanstack/react-query';
 import { useState, useEffect } from 'react';
 
 interface NavItem {
@@ -54,6 +55,7 @@ export const Sidebar = () => {
   const router = useRouter();
   const { sidebarCollapsed, mobileSidebarOpen, setMobileSidebarOpen, toggleSidebar } = useUIStore();
   const { user, clearAuth } = useAuthStore();
+  const queryClient = useQueryClient();
   const { isAdmin, can } = usePermissions();
   const { data: stats } = useBookingStats();
   const [mounted, setMounted] = useState(false);
@@ -63,6 +65,7 @@ export const Sidebar = () => {
   }, []);
 
   const handleLogout = () => {
+    queryClient.clear();
     clearAuth();
     router.push('/login');
   };

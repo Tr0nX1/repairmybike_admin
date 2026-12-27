@@ -255,7 +255,7 @@ export default function CashManagementPage() {
             </DialogTitle>
             <DialogDescription>
               {approveDialog.approved 
-                ? `You are confirming the cash reconciliation for ${approveDialog.session?.staff_name}.`
+                ? `You are confirming the cash reconciliation for ${approveDialog.session?.staff_name || approveDialog.session?.staff_username || 'staff'}.`
                 : `You are flagging this session for further investigation.`}
             </DialogDescription>
           </DialogHeader>
@@ -264,7 +264,7 @@ export default function CashManagementPage() {
                 <div className="flex justify-between mb-1">
                   <span className="text-muted-foreground font-medium">Variance:</span>
                   <span className={`font-bold ${parseFloat(approveDialog.session?.variance || '0') !== 0 ? 'text-red-500' : 'text-green-600'}`}>
-                    ₹{approveDialog.session?.variance}
+                    {formatInrSigned(approveDialog.session?.variance)}
                   </span>
                 </div>
                 <div className="flex justify-between">
@@ -299,6 +299,11 @@ export default function CashManagementPage() {
   );
 }
 
+const formatInrSigned = (val: string | number | null | undefined) => {
+  const num = parseFloat(String(val ?? '0')) || 0;
+  return num < 0 ? `-₹${Math.abs(num).toLocaleString()}` : `₹${num.toLocaleString()}`;
+};
+
 function SessionRow({ session, expanded, onToggle, onAction }: { 
   session: CashSession; 
   expanded: boolean; 
@@ -318,7 +323,7 @@ function SessionRow({ session, expanded, onToggle, onAction }: {
         <TableCell>
           <div className="flex flex-col">
             <span className="text-xs font-bold text-slate-800">{new Date(session.date).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}</span>
-            <span className="text-[10px] font-bold text-[#378ADD] uppercase tracking-tighter">{session.staff_name}</span>
+            <span className="text-[10px] font-bold text-[#378ADD] uppercase tracking-tighter">{session.staff_name || session.staff_username || '—'}</span>
           </div>
         </TableCell>
         <TableCell>
@@ -331,7 +336,7 @@ function SessionRow({ session, expanded, onToggle, onAction }: {
           <div className="flex flex-col">
             <span className="text-xs font-bold text-slate-700">₹{session.closing_balance ? parseFloat(session.closing_balance).toLocaleString() : '---'}</span>
             <span className={`text-[9px] font-bold uppercase tracking-tighter ${parseFloat(session.variance || '0') !== 0 ? 'text-red-500' : 'text-green-600'}`}>
-              Var: ₹{parseFloat(session.variance || '0').toLocaleString()}
+              Var: {formatInrSigned(session.variance)}
             </span>
           </div>
         </TableCell>
@@ -347,13 +352,13 @@ function SessionRow({ session, expanded, onToggle, onAction }: {
           )}
           {session.status === 'approved' && (
              <div className="text-[9px] font-bold text-green-600 uppercase flex flex-col items-end tracking-tight">
-                <span className="flex items-center gap-1"><CheckCircle2 className="h-2.5 w-2.5" /> Verified by {session.approved_by_name}</span>
+                <span className="flex items-center gap-1"><CheckCircle2 className="h-2.5 w-2.5" /> Verified by {session.approved_by_name || session.approved_by_username || 'Auto-approved'}</span>
                 <span className="text-slate-400 font-medium lowercase">On {session.approved_at ? format(new Date(session.approved_at), 'MMM dd, HH:mm') : '-'}</span>
              </div>
           )}
           {session.status === 'flagged' && (
              <div className="text-[9px] font-bold text-amber-600 uppercase flex flex-col items-end tracking-tight">
-                <span className="flex items-center gap-1"><AlertTriangle className="h-2.5 w-2.5" /> Flagged by {session.approved_by_name}</span>
+                <span className="flex items-center gap-1"><AlertTriangle className="h-2.5 w-2.5" /> Flagged by {session.approved_by_name || session.approved_by_username || 'Manager'}</span>
                 <span className="text-slate-400 font-medium lowercase">On {session.approved_at ? format(new Date(session.approved_at), 'MMM dd, HH:mm') : '-'}</span>
              </div>
           )}

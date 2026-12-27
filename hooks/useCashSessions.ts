@@ -4,8 +4,9 @@ import { toast } from 'sonner';
 
 export interface CashSession {
   id: number;
-  staff_name: string;
-  staff_id: number;
+  staff_name?: string;
+  staff_username?: string;
+  staff_id?: number;
   date: string;
   opening_balance: string;
   closing_balance: string | null;
@@ -14,7 +15,8 @@ export interface CashSession {
   status: 'open' | 'pending_approval' | 'approved' | 'flagged';
   notes: string;
   approval_notes: string;
-  approved_by_name: string | null;
+  approved_by_name?: string | null;
+  approved_by_username?: string | null;
   approved_at: string | null;
 }
 

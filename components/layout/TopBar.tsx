@@ -54,6 +54,7 @@ export const TopBar = () => {
   };
 
   const handleLogout = () => {
+    queryClient.clear();
     clearAuth();
     router.push('/login');
   };
