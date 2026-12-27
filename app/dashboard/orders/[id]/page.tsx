@@ -3,7 +3,7 @@
 import { useParams, useRouter } from 'next/navigation';
 import { useMemo, useState } from 'react';
 import { format } from 'date-fns';
-import { ChevronLeft, Loader2, Package, Phone, User, WalletCards } from 'lucide-react';
+import { CheckCircle2, ChevronLeft, Loader2, MessageCircle, Package, Phone, Printer, User, WalletCards } from 'lucide-react';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -15,6 +15,8 @@ import { StatusBadge } from '@/components/ui/StatusBadge';
 import { Textarea } from '@/components/ui/textarea';
 import { getValidNextOrderStatuses, isTerminalOrderStatus } from '@/lib/order-transitions';
 import { useOrderDetail } from '@/hooks/useOrderDetail';
+import { useShopInfo } from '@/hooks/useShopInfo';
+import { buildOrderWhatsAppText, buildWhatsAppUrl } from '@/lib/invoice-receipt';
 import { ORDER_PAYMENT_STATUS, ORDER_STATUS, type OrderStatus } from '@/types/enums';
 import { toast } from 'sonner';
 
@@ -25,6 +27,7 @@ export default function OrderDetailPage() {
   const router = useRouter();
   const orderId = Number(id);
   const { data: order, isLoading, transitionStatus, markCashPaid } = useOrderDetail(orderId);
+  const { shopInfo } = useShopInfo();
   const [statusNotes, setStatusNotes] = useState('');
   const [paymentNotes, setPaymentNotes] = useState('');
   const [amountReceived, setAmountReceived] = useState('');
@@ -99,10 +102,38 @@ export default function OrderDetailPage() {
         subtitle={`Created ${format(new Date(order.created_at), 'MMM dd, yyyy HH:mm')}`}
         badge={{ label: order.status }}
         actions={
-          <Button variant="outline" size="sm" className="h-9 text-xs gap-1.5" onClick={() => router.push('/dashboard/orders')}>
-            <ChevronLeft className="h-3.5 w-3.5" />
-            Back to orders
-          </Button>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              className="h-9 text-xs gap-1.5"
+              onClick={() => router.push(`/dashboard/orders/${order.id}/confirmation`)}
+            >
+              <Printer className="h-3.5 w-3.5" />
+              {order.payment_status === ORDER_PAYMENT_STATUS.CASH_PAID ? 'Receipt / PDF' : 'Confirmation / PDF'}
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              className="h-9 text-xs gap-1.5 text-emerald-700 border-emerald-200 hover:bg-emerald-50"
+              onClick={() => {
+                const text = buildOrderWhatsAppText(order, shopInfo);
+                const url = buildWhatsAppUrl(order.phone, text);
+                if (!url) {
+                  toast.error('Customer phone number missing');
+                  return;
+                }
+                window.open(url, '_blank', 'noopener,noreferrer');
+              }}
+            >
+              <MessageCircle className="h-3.5 w-3.5" />
+              WhatsApp
+            </Button>
+            <Button variant="outline" size="sm" className="h-9 text-xs gap-1.5" onClick={() => router.push('/dashboard/orders')}>
+              <ChevronLeft className="h-3.5 w-3.5" />
+              Back to orders
+            </Button>
+          </div>
         }
       />
 
@@ -181,6 +212,40 @@ export default function OrderDetailPage() {
               )}
             </CardContent>
           </Card>
+
+          {order.payment_status === ORDER_PAYMENT_STATUS.CASH_PAID && (
+            <Card className="border-emerald-200 bg-emerald-50/40">
+              <CardHeader className="pb-3">
+                <CardTitle className="flex items-center gap-2 text-base text-emerald-800">
+                  <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+                  Paid in Cash
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="grid grid-cols-2 gap-2">
+                <Button
+                  variant="outline"
+                  className="h-9 bg-white text-xs font-bold uppercase"
+                  onClick={() => router.push(`/dashboard/orders/${order.id}/confirmation`)}
+                >
+                  <Printer className="h-3.5 w-3.5 mr-1.5" /> Print / PDF
+                </Button>
+                <Button
+                  className="h-9 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold uppercase"
+                  onClick={() => {
+                    const text = buildOrderWhatsAppText(order, shopInfo);
+                    const url = buildWhatsAppUrl(order.phone, text);
+                    if (!url) {
+                      toast.error('Customer phone number missing');
+                      return;
+                    }
+                    window.open(url, '_blank', 'noopener,noreferrer');
+                  }}
+                >
+                  <MessageCircle className="h-3.5 w-3.5 mr-1.5" /> WhatsApp
+                </Button>
+              </CardContent>
+            </Card>
+          )}
 
           {order.payment_status === ORDER_PAYMENT_STATUS.CASH_DUE && (
             <Card>

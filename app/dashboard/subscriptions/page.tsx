@@ -1,12 +1,13 @@
 'use client';
 
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { usePlans } from '@/hooks/usePlans';
+import { useServices } from '@/hooks/useServices';
 import { useSubscriptions } from '@/hooks/useSubscriptions';
 import { DataTable } from '@/components/ui/DataTable';
 import { Button } from '@/components/ui/button';
-import { Plus, Edit3, Trash2, CreditCard, Users, History, Loader2, ArrowUpCircle, User, Check, X, AlertTriangle } from 'lucide-react';
+import { Plus, Edit3, Trash2, CreditCard, Users, History, Loader2, ArrowUpCircle, User, Check, X, AlertTriangle, Printer, MessageCircle } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { PlanFormModal } from '@/components/subscriptions/PlanFormModal';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
@@ -23,10 +24,22 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { useRouter } from 'next/navigation';
+import { useShopInfo } from '@/hooks/useShopInfo';
+import { buildSubscriptionWhatsAppText, buildWhatsAppUrl } from '@/lib/invoice-receipt';
+import { toast } from 'sonner';
 
 export default function SubscriptionsPage() {
   const router = useRouter();
+  const { shopInfo } = useShopInfo();
   const { data: plans, isLoading: plansLoading, deletePlan } = usePlans();
+  const { data: servicesData } = useServices({ page_size: 200 });
+  const serviceNameById = useMemo(() => {
+    const map: Record<number, string> = {};
+    for (const svc of servicesData?.data || []) {
+      map[svc.id] = svc.name;
+    }
+    return map;
+  }, [servicesData]);
   
   // Queries
   const { data: pendingData, isLoading: pendingLoading, approveSubscription, rejectSubscription } = useSubscriptions({ status: 'pending' });
@@ -222,12 +235,38 @@ export default function SubscriptionsPage() {
            <Button variant="ghost" size="sm" className="h-7 text-[9px] font-bold uppercase text-[#378ADD] gap-1 hover:bg-blue-50" onClick={() => setAdjustModal({ open: true, sub: s })}>
               <ArrowUpCircle className="h-3 w-3" /> Adjust
            </Button>
+           <Button
+             variant="ghost"
+             size="icon"
+             title="Confirmation / PDF"
+             className="h-7 w-7 text-slate-600 hover:text-[#378ADD] hover:bg-blue-50"
+             onClick={() => router.push(`/dashboard/subscriptions/${s.id}/confirmation`)}
+           >
+             <Printer className="h-3.5 w-3.5" />
+           </Button>
+           <Button
+             variant="ghost"
+             size="icon"
+             title="Send WhatsApp Confirmation"
+             className="h-7 w-7 text-emerald-600 hover:bg-emerald-50"
+             onClick={() => {
+               const text = buildSubscriptionWhatsAppText(s, shopInfo, serviceNameById);
+               const url = buildWhatsAppUrl(s.user_phone || s.contact_phone, text);
+               if (!url) {
+                 toast.error('Subscriber phone number missing');
+                 return;
+               }
+               window.open(url, '_blank', 'noopener,noreferrer');
+             }}
+           >
+             <MessageCircle className="h-3.5 w-3.5" />
+           </Button>
            <Button variant="ghost" size="icon" className="h-7 w-7 text-slate-400 hover:text-[#378ADD]" onClick={() => s.user && router.push(`/dashboard/customers?search=${s.contact_phone || s.user}`)}>
               <User className="h-3.5 w-3.5" />
            </Button>
         </div>
       ),
-      width: '130px',
+      width: '190px',
       className: 'text-right'
     }
   ];
