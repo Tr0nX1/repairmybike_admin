@@ -11,17 +11,23 @@ import { usePermissions } from '@/hooks/usePermissions';
 const ADMIN_ONLY_PREFIXES = [
   '/dashboard/staff',
   '/dashboard/staff-directory',
-  '/dashboard/logs',
   '/dashboard/settings',
   '/dashboard/reports',
+  '/dashboard/payments',
+];
+
+const SUPERUSER_ONLY_PREFIXES = [
+  '/dashboard/logs',
 ];
 
 export const AppShell = ({ children }: { children: React.ReactNode }) => {
   const setCommandPaletteOpen = useUIStore((state) => state.setCommandPaletteOpen);
   const pathname = usePathname();
   const router = useRouter();
-  const { isAdmin } = usePermissions();
+  const { isAdmin, isSuperuser } = usePermissions();
   const isAdminRoute = ADMIN_ONLY_PREFIXES.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`));
+  const isSuperuserRoute = SUPERUSER_ONLY_PREFIXES.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`));
+  const isDenied = (isSuperuserRoute && !isSuperuser) || (isAdminRoute && !isAdmin);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -49,9 +55,11 @@ export const AppShell = ({ children }: { children: React.ReactNode }) => {
         
         {/* Scrollable Content */}
         <main className="flex-1 overflow-y-auto p-3 sm:p-6 pt-4">
-          {isAdminRoute && !isAdmin ? (
+          {isDenied ? (
             <div className="flex flex-col items-center justify-center rounded-xl border bg-white p-8 text-center shadow-sm mt-8 max-w-md mx-auto">
-              <h2 className="text-sm font-bold text-slate-900">Administrator Access Required</h2>
+              <h2 className="text-sm font-bold text-slate-900">
+                {isSuperuserRoute ? 'Superuser Access Required' : 'Administrator Access Required'}
+              </h2>
               <p className="text-xs text-muted-foreground mt-2">
                 Your current account role does not have permission to view this section.
               </p>

@@ -29,7 +29,7 @@ const formatCurrency = (amount: string) =>
   }).format(Number(amount || 0));
 
 export default function PaymentsPage() {
-  const { data: payments = [], isLoading, refetch } = usePayments();
+  const { data: payments = [], isLoading, isError, error, refetch } = usePayments();
   const [searchText, setSearchText] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [methodFilter, setMethodFilter] = useState<string>('all');
@@ -212,12 +212,25 @@ export default function PaymentsPage() {
       </div>
 
       <div className="rounded-xl border bg-white overflow-hidden shadow-sm">
-        <DataTable
-          columns={columns}
-          data={filteredPayments}
-          isLoading={isLoading}
-          emptyMessage="No payment records yet. Online payments will appear here once payment gateway integration is activated. Cash collections are tracked in the Cash tab."
-        />
+        {isError ? (
+          <div className="p-8 text-center">
+            <p className="text-xs font-bold uppercase tracking-widest text-rose-600">
+              {(error as { status?: number })?.status === 403
+                ? 'Manager or administrator access required to view payments'
+                : 'Failed to load payment records'}
+            </p>
+            <p className="text-[11px] text-muted-foreground mt-1">
+              {(error as Error)?.message || 'Please check your permissions and retry.'}
+            </p>
+          </div>
+        ) : (
+          <DataTable
+            columns={columns}
+            data={filteredPayments}
+            isLoading={isLoading}
+            emptyMessage="No payment records yet. Online payments will appear here once payment gateway integration is activated. Cash collections are tracked in the Cash tab."
+          />
+        )}
       </div>
     </div>
   );

@@ -28,7 +28,7 @@ export default function LogsPage() {
   const [filters, setFilters] = useState<{ action_type?: string }>({});
   const [page, setPage] = useState(1);
   
-  const { data: paginatedData, isLoading } = useLogs(filters, page);
+  const { data: paginatedData, isLoading, isError, error } = useLogs(filters, page);
   const logs = paginatedData?.results || [];
   const totalCount = paginatedData?.count || 0;
   const totalPages = Math.ceil(totalCount / 50); // Assuming 50 per page as per backend
@@ -108,6 +108,22 @@ export default function LogsPage() {
                   <div className="flex justify-center"><Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /></div>
                 </TableCell>
               </TableRow>
+            ) : isError ? (
+              <TableRow>
+                <TableCell colSpan={4} className="h-48 text-center">
+                  <div className="flex flex-col items-center">
+                    <History className="h-10 w-10 mb-2 text-rose-500 opacity-70" />
+                    <p className="text-xs font-bold uppercase tracking-widest text-rose-600">
+                      {(error as { status?: number })?.status === 403
+                        ? 'Superuser access required to view audit logs'
+                        : 'Failed to load audit logs'}
+                    </p>
+                    <p className="text-[11px] text-muted-foreground mt-1">
+                      {(error as Error)?.message || 'Please check your account permissions and try again.'}
+                    </p>
+                  </div>
+                </TableCell>
+              </TableRow>
             ) : logs.length === 0 ? (
               <TableRow>
                 <TableCell colSpan={4} className="h-48 text-center">
@@ -126,9 +142,9 @@ export default function LogsPage() {
                   <TableCell>
                     <div className="flex items-center gap-2">
                       <div className="h-5 w-5 rounded-full bg-slate-100 flex items-center justify-center text-[8px] font-bold text-slate-600 uppercase">
-                        {log.username[0]}
+                        {log.username?.[0] || log.full_name?.[0] || 'S'}
                       </div>
-                      <span className="text-xs font-bold text-foreground">{log.full_name}</span>
+                      <span className="text-xs font-bold text-foreground">{log.full_name || log.username || 'System'}</span>
                     </div>
                   </TableCell>
                   <TableCell>

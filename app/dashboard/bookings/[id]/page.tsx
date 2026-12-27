@@ -52,8 +52,8 @@ export default function BookingDetailPage() {
   } = useBookingDetail(bookingId);
 
   const { collectPayment } = usePaymentCollection();
-  const { isAdmin } = usePermissions();
-  const { data: logs } = useLogs({ booking_id: bookingId }, 1, isAdmin);
+  const { isSuperuser, can } = usePermissions();
+  const { data: logs } = useLogs({ booking_id: bookingId }, 1, isSuperuser);
 
   const [statusModalOpen, setStatusModalOpen] = useState(false);
   const [assignModalOpen, setAssignModalOpen] = useState(false);
@@ -92,12 +92,14 @@ export default function BookingDetailPage() {
   const servicesSubtotal = booking.booking_services.reduce((sum, s) => sum + parseFloat(s.price), 0);
   const partsSubtotal = booking.booking_parts.reduce((sum, p) => sum + (p.quantity * parseFloat(p.unit_price)), 0);
   const discountAmount = parseFloat(booking.discount_amount || '0');
-  const finalTotal = servicesSubtotal + partsSubtotal - discountAmount;
+  const computedTotal = servicesSubtotal + partsSubtotal - discountAmount;
+  const apiTotal = parseFloat(booking.total_amount || '0');
+  const finalTotal = Number.isFinite(apiTotal) && apiTotal > 0 ? apiTotal : computedTotal;
 
   return (
     <div className="space-y-6">
       <div className="flex items-center gap-2 mb-2">
-        <Button variant="ghost" size="sm" className="h-8 text-xs gap-1 p-0 hover:bg-transparent" onClick={() => router.back()}>
+        <Button variant="ghost" size="sm" className="h-8 text-xs gap-1 p-0 hover:bg-transparent" onClick={() => router.push('/dashboard/bookings')}>
           <ChevronLeft className="h-4 w-4" /> Back to bookings
         </Button>
       </div>
@@ -124,9 +126,11 @@ export default function BookingDetailPage() {
             >
               Update Status
             </Button>
-            <Button className="h-9 text-xs gap-1.5 bg-[#378ADD] hover:bg-[#2D6FA3]" onClick={() => setAssignModalOpen(true)}>
-              <UserPlus className="h-3.5 w-3.5" /> {booking.mechanic_name ? 'Reassign' : 'Assign Mechanic'}
-            </Button>
+            {can('assign:mechanic') && (
+              <Button className="h-9 text-xs gap-1.5 bg-[#378ADD] hover:bg-[#2D6FA3]" onClick={() => setAssignModalOpen(true)}>
+                <UserPlus className="h-3.5 w-3.5" /> {booking.mechanic_name ? 'Reassign' : 'Assign Mechanic'}
+              </Button>
+            )}
           </div>
         }
       />

@@ -8,8 +8,8 @@ import Link from 'next/link';
 import { Loader2 } from 'lucide-react';
 
 export const ActivityFeed = () => {
-  const { isAdmin } = usePermissions();
-  const { data: logs, isLoading } = useLogs({ limit: 10 }, 1, isAdmin);
+  const { isSuperuser } = usePermissions();
+  const { data: logs, isLoading } = useLogs({ limit: 10 }, 1, isSuperuser);
 
   const getStatusColor = (actionType: string) => {
     switch (actionType) {
@@ -30,9 +30,9 @@ export const ActivityFeed = () => {
       </div>
       
       <div className="flex-1 overflow-y-auto p-4 space-y-4 max-h-[400px]">
-        {!isAdmin ? (
+        {!isSuperuser ? (
           <div className="flex h-32 items-center justify-center text-xs text-muted-foreground">
-            Activity audit feed is available to administrators
+            Activity audit feed is available to superusers
           </div>
         ) : isLoading ? (
           <div className="flex h-32 items-center justify-center">
@@ -59,7 +59,7 @@ export const ActivityFeed = () => {
         )}
       </div>
 
-      {isAdmin && (
+      {isSuperuser && (
         <div className="border-t p-3 text-center">
           <Link 
             href="/dashboard/logs" 

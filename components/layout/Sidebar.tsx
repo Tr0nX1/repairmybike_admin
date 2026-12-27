@@ -80,8 +80,8 @@ export const Sidebar = () => {
         },
         { label: 'Quick Service', href: '/dashboard/quick-service', icon: PhoneCall },
         { label: 'Cash', href: '/dashboard/cash', icon: Banknote },
-        { label: 'Payments', href: '/dashboard/payments', icon: Banknote },
-        { label: 'Reports', href: '/dashboard/reports', icon: BarChart2 },
+        { label: 'Payments', href: '/dashboard/payments', icon: Banknote, hidden: !can('view:payments') },
+        { label: 'Reports', href: '/dashboard/reports', icon: BarChart2, hidden: !can('view:reports') },
         { label: 'Subscriptions', href: '/dashboard/subscriptions', icon: Zap },
       ]
     },
