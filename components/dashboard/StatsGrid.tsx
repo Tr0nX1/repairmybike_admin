@@ -65,18 +65,19 @@ export const StatsGrid = () => {
     );
   }
 
-  const pendingCount = stats?.booking_status?.pending || 0;
-  const cashToCollect = (stats?.payment_status?.pending || 0); // Simplified logic
+  const pendingCount = stats?.pending ?? stats?.booking_status?.pending ?? 0;
+  const totalBookings = stats?.total_assigned ?? stats?.total_bookings ?? 0;
+  const pendingCashAmount = Number(stats?.pending_cash_amount ?? 0);
+  const lowStockCount = Number(stats?.low_stock_parts_count ?? 0);
 
   return (
     <div className="grid grid-cols-1 gap-2 md:grid-cols-2 lg:grid-cols-4">
       <StatCard
         label="Today's bookings"
-        value={stats?.total_bookings || 0}
+        value={totalBookings}
         subtext="Total appointments scheduled"
         icon={Calendar}
         accent="blue"
-        trend={{ value: '12%', positive: true }}
       />
       <StatCard
         label="Pending assignment"
@@ -87,17 +88,17 @@ export const StatsGrid = () => {
       />
       <StatCard
         label="Cash to collect"
-        value={`₹${(cashToCollect * 1200).toLocaleString()}`} // Mocked calculation
+        value={`₹${pendingCashAmount.toLocaleString()}`}
         subtext="Pending physical reconciliation"
         icon={Banknote}
         accent="amber"
       />
       <StatCard
         label="Low stock parts"
-        value={3} // Mocked value
-        subtext="Items below minimum threshold"
+        value={lowStockCount}
+        subtext="Items at or below 5 units"
         icon={AlertTriangle}
-        accent="red"
+        accent={lowStockCount > 0 ? "red" : "green"}
       />
     </div>
   );

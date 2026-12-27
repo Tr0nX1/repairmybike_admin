@@ -10,7 +10,6 @@ import {
 } from '@/components/ui/tabs';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
 import { 
   BarChart, 
   Bar, 
@@ -30,44 +29,24 @@ import { Download, Calendar, Filter, TrendingUp, Users, Package, Banknote } from
 import { format, subDays, startOfMonth, endOfMonth } from 'date-fns';
 import { useRouter } from 'next/navigation';
 import { useReports } from '@/hooks/useReports';
-
-// Sample data - In a real app, this would come from API hooks
-const revenueData = [
-  { date: '2026-05-10', cash: 4500, online: 1200 },
-  { date: '2026-05-11', cash: 3200, online: 2100 },
-  { date: '2026-05-12', cash: 5100, online: 1500 },
-  { date: '2026-05-13', cash: 4800, online: 2400 },
-  { date: '2026-05-14', cash: 6200, online: 3100 },
-  { date: '2026-05-15', cash: 3900, online: 1800 },
-  { date: '2026-05-16', cash: 5500, online: 2200 },
-];
-
-const bookingStatusData = [
-  { name: 'Completed', value: 45, color: '#10B981' },
-  { name: 'Cancelled', value: 5, color: '#EF4444' },
-  { name: 'In Progress', value: 12, color: '#3B82F6' },
-  { name: 'Pending', value: 8, color: '#F59E0B' },
-];
-
-const topPartsData = [
-  { name: 'Brake Pads', usage: 124, revenue: 15400 },
-  { name: 'Engine Oil', usage: 98, revenue: 44100 },
-  { name: 'Chain Lube', usage: 86, revenue: 12900 },
-  { name: 'Spark Plug', usage: 72, revenue: 10800 },
-  { name: 'Air Filter', usage: 64, revenue: 19200 },
-];
-
-const mechanicPerformance = [
-  { id: 1, name: 'Rahul S.', jobs: 42, rating: 4.8, revenue: 24500 },
-  { id: 2, name: 'Amit K.', jobs: 38, rating: 4.6, revenue: 21200 },
-  { id: 3, name: 'Vikram P.', jobs: 35, rating: 4.9, revenue: 19800 },
-  { id: 4, name: 'Suresh M.', jobs: 28, rating: 4.5, revenue: 15600 },
-];
+import { usePermissions } from '@/hooks/usePermissions';
 
 export default function ReportsPage() {
   const router = useRouter();
+  const { isAdmin } = usePermissions();
   const [dateRange, setDateRange] = useState<'7d' | '30d' | '90d'>('30d');
-  const { data: reportsData } = useReports({ range: dateRange });
+  const { data: reportsResp, isLoading } = useReports({ range: dateRange }, isAdmin);
+
+  const report = reportsResp?.data;
+  const summary = report?.summary || { total_revenue: 0, cash_collected: 0, online_payments: 0, total_bookings: 0, completed_bookings: 0 };
+  const revenueData: Array<{ date: string; cash: number; online: number }> = report?.revenue_data || [];
+  const bookingStatusData: Array<{ name: string; value: number; color: string }> = report?.booking_status_data || [];
+  const topPartsData: Array<{ name: string; usage: number; revenue: number }> = report?.top_parts_data || [];
+  const mechanicPerformance: Array<{ id: number; name: string; jobs: number; revenue: number }> = report?.mechanic_performance || [];
+
+  const totalRev = Number(summary.total_revenue || 0);
+  const cashPct = totalRev > 0 ? Math.round((Number(summary.cash_collected || 0) / totalRev) * 100) : 0;
+  const onlinePct = totalRev > 0 ? Math.round((Number(summary.online_payments || 0) / totalRev) * 100) : 0;
 
   return (
     <div className="space-y-6">
@@ -75,11 +54,11 @@ export default function ReportsPage() {
         title="Business Reports" 
         subtitle="Analyze revenue, booking trends and operational performance"
         actions={
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <Button 
               variant={dateRange === '7d' ? 'default' : 'outline'} 
               size="sm" 
-              className="h-9 text-xs gap-1.5 bg-white"
+              className="h-9 text-xs gap-1.5"
               onClick={() => setDateRange('7d')}
             >
               Last 7 Days
@@ -87,7 +66,7 @@ export default function ReportsPage() {
             <Button 
               variant={dateRange === '30d' ? 'default' : 'outline'} 
               size="sm" 
-              className="h-9 text-xs gap-1.5 bg-white"
+              className="h-9 text-xs gap-1.5"
               onClick={() => setDateRange('30d')}
             >
               Last 30 Days
@@ -95,12 +74,12 @@ export default function ReportsPage() {
             <Button 
               variant={dateRange === '90d' ? 'default' : 'outline'} 
               size="sm" 
-              className="h-9 text-xs gap-1.5 bg-white"
+              className="h-9 text-xs gap-1.5"
               onClick={() => setDateRange('90d')}
             >
               Last 90 Days
             </Button>
-            <Button variant="outline" size="sm" className="h-9 text-xs gap-1.5 bg-white" disabled title="Coming in v2">
+            <Button variant="outline" size="sm" className="h-9 text-xs gap-1.5" disabled title="Coming in v2">
               <Download className="h-3.5 w-3.5" />
               Export PDF (Coming in v2)
             </Button>
@@ -130,30 +109,30 @@ export default function ReportsPage() {
             <Card className="shadow-sm border-slate-200">
               <CardHeader className="pb-2">
                 <CardDescription className="text-[10px] font-bold uppercase tracking-widest">Total Revenue</CardDescription>
-                <CardTitle className="text-3xl font-black text-[#378ADD]">₹48,500</CardTitle>
+                <CardTitle className="text-3xl font-black text-[#378ADD]">₹{totalRev.toLocaleString()}</CardTitle>
               </CardHeader>
               <CardContent>
-                <div className="flex items-center text-[10px] font-bold text-green-600 uppercase">
-                  <TrendingUp className="h-3 w-3 mr-1" /> +12.5% from last period
+                <div className="flex items-center text-[10px] font-bold text-slate-500 uppercase">
+                  {summary.completed_bookings || 0} completed of {summary.total_bookings || 0} bookings
                 </div>
               </CardContent>
             </Card>
             <Card className="shadow-sm border-slate-200">
               <CardHeader className="pb-2">
                 <CardDescription className="text-[10px] font-bold uppercase tracking-widest">Cash Collected</CardDescription>
-                <CardTitle className="text-3xl font-black text-slate-800">₹32,200</CardTitle>
+                <CardTitle className="text-3xl font-black text-slate-800">₹{Number(summary.cash_collected || 0).toLocaleString()}</CardTitle>
               </CardHeader>
               <CardContent>
-                <div className="text-[10px] font-bold text-slate-500 uppercase tracking-tight">66% of total revenue</div>
+                <div className="text-[10px] font-bold text-slate-500 uppercase tracking-tight">{cashPct}% of total revenue</div>
               </CardContent>
             </Card>
             <Card className="shadow-sm border-slate-200">
               <CardHeader className="pb-2">
                 <CardDescription className="text-[10px] font-bold uppercase tracking-widest">Online Payments</CardDescription>
-                <CardTitle className="text-3xl font-black text-slate-800">₹16,300</CardTitle>
+                <CardTitle className="text-3xl font-black text-slate-800">₹{Number(summary.online_payments || 0).toLocaleString()}</CardTitle>
               </CardHeader>
               <CardContent>
-                <div className="text-[10px] font-bold text-slate-500 uppercase tracking-tight">34% of total revenue</div>
+                <div className="text-[10px] font-bold text-slate-500 uppercase tracking-tight">{onlinePct}% of total revenue</div>
               </CardContent>
             </Card>
           </div>
@@ -271,7 +250,13 @@ export default function ReportsPage() {
                   </tr>
                 </thead>
                 <tbody className="divide-y">
-                  {topPartsData.map((part, i) => (
+                  {topPartsData.length === 0 ? (
+                    <tr>
+                      <td colSpan={3} className="px-6 py-8 text-center text-xs text-muted-foreground">
+                        {isLoading ? 'Loading parts usage...' : 'No approved parts usage in selected period'}
+                      </td>
+                    </tr>
+                  ) : topPartsData.map((part, i) => (
                     <tr key={i} className="hover:bg-slate-50 transition-colors">
                       <td className="px-6 py-4 text-xs font-bold text-slate-700">{part.name}</td>
                       <td className="px-6 py-4 text-xs font-black text-center">{part.usage}</td>
@@ -286,6 +271,13 @@ export default function ReportsPage() {
 
         {/* MECHANICS PERFORMANCE TAB */}
         <TabsContent value="mechanics" className="mt-6">
+          {mechanicPerformance.length === 0 ? (
+            <Card className="shadow-sm border-slate-200">
+              <CardContent className="py-12 text-center text-xs text-muted-foreground">
+                {isLoading ? 'Loading mechanic performance...' : 'No mechanic-assigned bookings in selected period'}
+              </CardContent>
+            </Card>
+          ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
             {mechanicPerformance.map((mech, i) => (
               <Card key={i} className="shadow-sm border-slate-200">
@@ -294,17 +286,16 @@ export default function ReportsPage() {
                     <div className="h-10 w-10 rounded-full bg-blue-100 flex items-center justify-center text-blue-700 font-bold text-xs uppercase">
                       {mech.name.split(' ').map(n => n[0]).join('')}
                     </div>
-                    <Badge className="bg-green-50 text-green-700 border-green-100 text-[10px] font-black">★ {mech.rating}</Badge>
                   </div>
                   <CardTitle className="text-sm font-bold mt-3">{mech.name}</CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-4">
                   <div className="flex justify-between items-center text-xs">
-                    <span className="text-muted-foreground font-medium uppercase text-[10px] tracking-tight">Jobs Done</span>
+                    <span className="text-muted-foreground font-medium uppercase text-[10px] tracking-tight">Jobs Assigned</span>
                     <span className="font-black">{mech.jobs}</span>
                   </div>
                   <div className="flex justify-between items-center text-xs">
-                    <span className="text-muted-foreground font-medium uppercase text-[10px] tracking-tight">Revenue</span>
+                    <span className="text-muted-foreground font-medium uppercase text-[10px] tracking-tight">Completed Revenue</span>
                     <span className="font-black text-[#378ADD]">₹{mech.revenue.toLocaleString()}</span>
                   </div>
                   <Button 
@@ -319,6 +310,7 @@ export default function ReportsPage() {
               </Card>
             ))}
           </div>
+          )}
         </TabsContent>
       </Tabs>
     </div>

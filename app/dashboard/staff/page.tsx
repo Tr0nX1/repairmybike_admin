@@ -37,11 +37,11 @@ export default function StaffPage() {
     is_manager: false,
   });
 
-  const { data: currentUserResponse } = useQuery<UserListItem>({
+  const { data: currentUserResponse } = useQuery<UserListItem | null>({
     queryKey: ['current-user'],
     queryFn: async () => {
-      const response = await get<ApiResponse<UserListItem>>('/api/auth/profile/');
-      return response.data;
+      const response = await get<any>('/api/auth/profile/');
+      return response?.data ?? response ?? null;
     },
   });
 

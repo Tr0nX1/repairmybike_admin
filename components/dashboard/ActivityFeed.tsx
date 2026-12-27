@@ -9,7 +9,7 @@ import { Loader2 } from 'lucide-react';
 
 export const ActivityFeed = () => {
   const { isAdmin } = usePermissions();
-  const { data: logs, isLoading } = useLogs({ limit: 10 });
+  const { data: logs, isLoading } = useLogs({ limit: 10 }, 1, isAdmin);
 
   const getStatusColor = (actionType: string) => {
     switch (actionType) {
@@ -30,7 +30,11 @@ export const ActivityFeed = () => {
       </div>
       
       <div className="flex-1 overflow-y-auto p-4 space-y-4 max-h-[400px]">
-        {isLoading ? (
+        {!isAdmin ? (
+          <div className="flex h-32 items-center justify-center text-xs text-muted-foreground">
+            Activity audit feed is available to administrators
+          </div>
+        ) : isLoading ? (
           <div className="flex h-32 items-center justify-center">
             <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
           </div>

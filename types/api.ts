@@ -12,9 +12,16 @@ export interface PaginatedResponse<T> {
 }
 
 export interface BookingStats {
-  total_bookings: number;
-  booking_status: Record<string, number>;
-  payment_status: Record<string, number>;
+  total_bookings?: number;
+  total_assigned?: number;
+  pending?: number;
+  confirmed?: number;
+  in_progress?: number;
+  completed_today?: number;
+  pending_cash_amount?: number;
+  low_stock_parts_count?: number;
+  booking_status?: Record<string, number>;
+  payment_status?: Record<string, number>;
 }
 
 export interface ActivityLog {

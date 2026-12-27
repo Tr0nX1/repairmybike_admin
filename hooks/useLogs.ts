@@ -4,7 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { get } from '@/lib/api-client';
 import { PaginatedResponse, ActivityLog } from '@/types/api';
 
-export const useLogs = (filters: any = {}, page: number = 1) => {
+export const useLogs = (filters: any = {}, page: number = 1, enabled: boolean = true) => {
   return useQuery<PaginatedResponse<ActivityLog>>({
     queryKey: ['logs', filters, page],
     queryFn: async () => {
@@ -13,6 +13,7 @@ export const useLogs = (filters: any = {}, page: number = 1) => {
       const response = await get<PaginatedResponse<ActivityLog>>('/api/staff/logs/', { params });
       return response;
     },
-    refetchInterval: 60_000,
+    enabled,
+    refetchInterval: enabled ? 60_000 : false,
   });
 };

@@ -1,7 +1,7 @@
 'use client';
 
 import { usePathname } from 'next/navigation';
-import { Search, RefreshCw, AlertCircle, User, Bell } from 'lucide-react';
+import { Search, RefreshCw, AlertCircle, User, Bell, Menu } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -27,6 +27,7 @@ export const TopBar = () => {
   const router = useRouter();
   const queryClient = useQueryClient();
   const setCommandPaletteOpen = useUIStore((state) => state.setCommandPaletteOpen);
+  const toggleMobileSidebar = useUIStore((state) => state.toggleMobileSidebar);
   const { user, clearAuth } = useAuthStore();
   
   const [secondsAgo, setSecondsAgo] = useState(0);
@@ -66,43 +67,55 @@ export const TopBar = () => {
   );
 
   return (
-    <header className="flex h-12 items-center justify-between border-b bg-white px-4 shrink-0 z-10">
+    <header className="flex h-12 items-center justify-between border-b bg-white px-3 sm:px-4 shrink-0 z-10 gap-2">
       {/* Breadcrumb / Title */}
-      <div className="flex items-center gap-2">
-        <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">Admin</span>
-        <span className="text-muted-foreground">/</span>
-        <span className="text-xs font-bold text-foreground">{getPageTitle()}</span>
+      <div className="flex items-center gap-2 shrink-0">
+        <Button
+          variant="ghost"
+          size="icon"
+          onClick={toggleMobileSidebar}
+          aria-label="Open navigation menu"
+          className="h-8 w-8 lg:hidden text-muted-foreground"
+        >
+          <Menu className="h-4 w-4" />
+        </Button>
+        <span className="hidden sm:inline text-[10px] font-bold text-muted-foreground uppercase tracking-wider">Admin</span>
+        <span className="hidden sm:inline text-muted-foreground">/</span>
+        <span className="text-xs font-bold text-foreground truncate max-w-[110px] sm:max-w-none">{getPageTitle()}</span>
       </div>
 
       {/* Global Search */}
-      <div className="relative w-full max-w-md mx-4">
+      <div className="relative flex-1 max-w-md mx-1 sm:mx-4 min-w-0">
         <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-muted-foreground" />
         <Input
-          placeholder="Search bookings, customers... ⌘K"
-          className="h-8 w-full bg-slate-50 pl-9 text-[11px] font-medium focus:bg-white transition-all cursor-pointer border-transparent hover:border-slate-200"
+          placeholder="Search... ⌘K"
+          className="h-8 w-full bg-slate-50 pl-8 text-[11px] font-medium focus:bg-white transition-all cursor-pointer border-transparent hover:border-slate-200"
           onClick={() => setCommandPaletteOpen(true)}
           readOnly
         />
       </div>
 
       {/* Right Actions */}
-      <div className="flex items-center gap-3">
+      <div className="flex items-center gap-2 sm:gap-3 shrink-0">
         {/* Refresh Badge */}
         <button 
           onClick={handleRefresh}
-          className="flex items-center gap-1.5 rounded-full bg-slate-50 px-3 py-1 hover:bg-slate-100 transition-colors group"
+          className="hidden sm:flex items-center gap-1.5 rounded-full bg-slate-50 px-3 py-1 hover:bg-slate-100 transition-colors group"
         >
           <div className="h-1.5 w-1.5 rounded-full bg-green-500 animate-pulse group-hover:hidden" />
           <RefreshCw className="h-3 w-3 text-green-600 hidden group-hover:block animate-spin" />
           <span className="text-[10px] font-bold uppercase tracking-tight text-muted-foreground">Refreshed {secondsAgo}s ago</span>
         </button>
 
-        {/* Low Stock Alert */}
-        <Button variant="ghost" size="icon" className="h-8 w-8 relative text-muted-foreground hover:bg-red-50 hover:text-red-600">
+        {/* Notifications Link */}
+        <Button
+          variant="ghost"
+          size="icon"
+          onClick={() => router.push('/dashboard/notifications')}
+          aria-label="Notifications"
+          className="h-8 w-8 relative text-muted-foreground hover:bg-slate-100"
+        >
           <Bell className="h-4 w-4" />
-          <Badge className="absolute -right-0.5 -top-0.5 flex h-3.5 w-3.5 items-center justify-center bg-red-500 p-0 text-[8px] font-bold text-white border-2 border-white">
-            3
-          </Badge>
         </Button>
 
         {/* User Dropdown */}

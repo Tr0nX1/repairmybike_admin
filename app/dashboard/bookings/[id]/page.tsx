@@ -38,6 +38,7 @@ import { CustomerDetailPanel } from '@/components/customers/CustomerDetailPanel'
 import { isTerminalBookingStatus } from '@/lib/booking-transitions';
 import { BookingPartsPanel } from '@/components/bookings/BookingPartsPanel';
 import { usePaymentCollection } from '@/hooks/usePaymentCollection';
+import { usePermissions } from '@/hooks/usePermissions';
 
 export default function BookingDetailPage() {
   const { id } = useParams();
@@ -51,18 +52,14 @@ export default function BookingDetailPage() {
   } = useBookingDetail(bookingId);
 
   const { collectPayment } = usePaymentCollection();
-  const { data: logs } = useLogs({ booking_id: bookingId });
+  const { isAdmin } = usePermissions();
+  const { data: logs } = useLogs({ booking_id: bookingId }, 1, isAdmin);
 
   const [statusModalOpen, setStatusModalOpen] = useState(false);
   const [assignModalOpen, setAssignModalOpen] = useState(false);
   const [customerSheetOpen, setCustomerSheetOpen] = useState(false);
   const [internalNotes, setInternalNotes] = useState('');
   const [isEditingNotes, setIsEditingNotes] = useState(false);
-
-  // Initialize internal notes when booking data arrives
-  if (booking && !isEditingNotes && internalNotes === '' && booking.internal_notes !== internalNotes) {
-    setInternalNotes(booking.internal_notes || '');
-  }
 
   if (isLoading) {
     return (
@@ -276,7 +273,12 @@ export default function BookingDetailPage() {
                   variant="ghost" 
                   size="sm" 
                   className="h-6 text-[9px] font-bold uppercase"
-                  onClick={() => setIsEditingNotes(!isEditingNotes)}
+                  onClick={() => {
+                    if (!isEditingNotes) {
+                      setInternalNotes(booking.internal_notes ?? '');
+                    }
+                    setIsEditingNotes(!isEditingNotes);
+                  }}
                 >
                   {isEditingNotes ? 'Cancel' : 'Edit'}
                 </Button>

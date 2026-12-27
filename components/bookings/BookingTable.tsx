@@ -56,7 +56,7 @@ export const BookingTable = ({ bookings, isLoading, onAssign, onView }: BookingT
           <MoreHorizontal className="h-5 w-5 text-muted-foreground" />
         </div>
         <p className="text-sm font-medium text-foreground">No bookings found</p>
-        <p className="text-xs text-muted-foreground mt-1">Try adjusting your filters to find what you're looking for.</p>
+        <p className="text-xs text-muted-foreground mt-1">Try adjusting your filters to find what you&apos;re looking for.</p>
       </div>
     );
   }
@@ -122,7 +122,7 @@ export const BookingTable = ({ bookings, isLoading, onAssign, onView }: BookingT
                   ₹{parseFloat(booking.total_amount).toLocaleString()}
                 </TableCell>
                 <TableCell className="text-right px-4">
-                  <div className="flex justify-end gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                  <div className="flex justify-end gap-1">
                     {isUnassigned && (
                       <Button 
                         variant="ghost" 

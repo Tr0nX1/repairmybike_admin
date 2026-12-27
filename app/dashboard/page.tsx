@@ -26,6 +26,8 @@ import {
 } from '@/components/ui/select';
 import { useBookings } from '@/hooks/useBookings';
 import { useServices } from '@/hooks/useServices';
+import { useReports } from '@/hooks/useReports';
+import { usePermissions } from '@/hooks/usePermissions';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
@@ -44,8 +46,10 @@ export default function DashboardPage() {
   const [lastRefreshed, setLastRefreshed] = useState(0);
   const [isWalkInOpen, setIsWalkInOpen] = useState(false);
 
+  const { isAdmin } = usePermissions();
   const { createQuickService } = useBookings();
   const { data: servicesData } = useServices();
+  const { data: reportsResp } = useReports({ range: '7d' }, isAdmin);
   const services = servicesData?.data || [];
 
   const form = useForm<z.infer<typeof walkInSchema>>({
@@ -86,40 +90,49 @@ export default function DashboardPage() {
     setLastRefreshed(0);
   };
 
-  const RevenueChart = () => (
-    <div className="flex flex-col rounded-lg bg-white shadow-sm border-[0.5px] p-4 h-full">
-      <div className="flex items-center justify-between mb-6">
-        <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Revenue Trend (Last 7 Days)</h3>
-        <div className="flex items-center gap-2">
-          <div className="flex items-center gap-1">
-            <div className="h-2 w-2 rounded-full bg-[#378ADD]" />
-            <span className="text-[10px] text-muted-foreground">Revenue</span>
+  const RevenueChart = () => {
+    const rawDaily = (reportsResp?.data?.revenue_data || []) as Array<{ date: string; cash: number; online: number }>;
+    const last7 = rawDaily.slice(-7);
+    const items = last7.map((d) => {
+      const total = Number(d.cash || 0) + Number(d.online || 0);
+      const dayLabel = new Date(d.date).toLocaleDateString('en-US', { weekday: 'short' });
+      return { day: dayLabel, total };
+    });
+    const maxVal = Math.max(...items.map((i) => i.total), 0);
+
+    return (
+      <div className="flex flex-col rounded-lg bg-white shadow-sm border-[0.5px] p-4 h-full min-h-[240px]">
+        <div className="flex items-center justify-between mb-6">
+          <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Revenue Trend (Last 7 Days)</h3>
+          <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1">
+              <div className="h-2 w-2 rounded-full bg-[#378ADD]" />
+              <span className="text-[10px] text-muted-foreground">Revenue</span>
+            </div>
           </div>
         </div>
-      </div>
-      
-      <div className="flex-1 flex items-end justify-between gap-2 pb-2">
-        {[
-          { day: 'Mon', val: 40 },
-          { day: 'Tue', val: 65 },
-          { day: 'Wed', val: 35 },
-          { day: 'Thu', val: 80 },
-          { day: 'Fri', val: 55 },
-          { day: 'Sat', val: 90 },
-          { day: 'Sun', val: 70 },
-        ].map((item) => (
-          <div key={item.day} className="flex flex-1 flex-col items-center gap-2">
-            <div 
-              className="w-full bg-[#378ADD] rounded-t-sm transition-all hover:bg-[#2D6FA3] cursor-pointer" 
-              style={{ height: `${item.val}%` }}
-              title={`₹${item.val * 500}`}
-            />
-            <span className="text-[10px] text-muted-foreground">{item.day}</span>
+
+        {!isAdmin || maxVal === 0 ? (
+          <div className="flex-1 flex items-center justify-center text-xs text-muted-foreground">
+            {isAdmin ? 'No completed revenue in the last 7 days' : 'Revenue summary available to managers & admins'}
           </div>
-        ))}
+        ) : (
+          <div className="flex-1 flex items-end justify-between gap-2 pb-2 h-40">
+            {items.map((item, idx) => (
+              <div key={`${item.day}-${idx}`} className="flex flex-1 flex-col items-center gap-2 h-full justify-end">
+                <div
+                  className="w-full bg-[#378ADD] rounded-t-sm transition-all hover:bg-[#2D6FA3] cursor-pointer min-h-[4px]"
+                  style={{ height: `${Math.max(4, Math.round((item.total / maxVal) * 100))}%` }}
+                  title={`₹${item.total.toLocaleString()}`}
+                />
+                <span className="text-[10px] text-muted-foreground">{item.day}</span>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
-    </div>
-  );
+    );
+  };
 
   return (
     <div className="space-y-6">
@@ -170,7 +183,7 @@ export default function DashboardPage() {
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel className="text-[10px] font-bold uppercase">Vehicle Type</FormLabel>
-                      <Select onValueChange={field.onChange} defaultValue={field.value}>
+                      <Select onValueChange={field.onChange} value={field.value || 'motorcycle'}>
                         <FormControl>
                           <SelectTrigger className="h-10 text-xs">
                             <SelectValue />
@@ -190,7 +203,7 @@ export default function DashboardPage() {
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel className="text-[10px] font-bold uppercase">Service</FormLabel>
-                      <Select onValueChange={field.onChange} defaultValue={field.value}>
+                      <Select onValueChange={field.onChange} value={field.value || ''}>
                         <FormControl>
                           <SelectTrigger className="h-10 text-xs">
                             <SelectValue placeholder="Select" />

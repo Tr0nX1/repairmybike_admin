@@ -56,7 +56,7 @@ export const BookingDetailPanel = ({ id, open, onOpenChange }: BookingDetailPane
           </div>
         ) : booking ? (
           <>
-            <SheetHeader className="p-6 pb-0">
+            <SheetHeader className="p-6 pb-0 pr-10">
               <div className="flex items-center justify-between mb-2">
                 <Badge variant="outline" className="text-[10px] font-bold text-[#378ADD]">#{booking.id}</Badge>
                 <StatusBadge status={booking.booking_status} />

@@ -52,7 +52,7 @@ interface NavGroup {
 export const Sidebar = () => {
   const pathname = usePathname();
   const router = useRouter();
-  const { sidebarCollapsed, toggleSidebar } = useUIStore();
+  const { sidebarCollapsed, mobileSidebarOpen, setMobileSidebarOpen, toggleSidebar } = useUIStore();
   const { user, clearAuth } = useAuthStore();
   const { isAdmin, can } = usePermissions();
   const { data: stats } = useBookingStats();
@@ -142,7 +142,7 @@ export const Sidebar = () => {
 
   if (!mounted) return (
     <aside className={cn(
-      "flex flex-col border-r bg-white transition-all duration-300",
+      "hidden lg:flex flex-col border-r bg-white transition-all duration-300",
       sidebarCollapsed ? "w-[60px]" : "w-[220px]"
     )}>
       <div className="flex h-12 items-center border-b px-4">
@@ -151,24 +151,20 @@ export const Sidebar = () => {
     </aside>
   );
 
-
-  return (
-    <aside className={cn(
-      "flex flex-col border-r bg-white transition-all duration-300",
-      sidebarCollapsed ? "w-[60px]" : "w-[220px]"
-    )}>
+  const renderSidebarContent = (isMobileDrawer: boolean) => (
+    <>
       {/* Header */}
       <div className="flex h-12 items-center justify-between border-b px-4">
-        {!sidebarCollapsed && (
+        {(!sidebarCollapsed || isMobileDrawer) && (
           <span className="text-sm font-bold tracking-tight text-[#378ADD]">RepairMyBike</span>
         )}
         <Button 
           variant="ghost" 
           size="icon" 
-          onClick={toggleSidebar}
+          onClick={isMobileDrawer ? () => setMobileSidebarOpen(false) : toggleSidebar}
           className="h-8 w-8 text-muted-foreground"
         >
-          {sidebarCollapsed ? <ChevronRight className="h-4 w-4" /> : <ChevronLeft className="h-4 w-4" />}
+          {isMobileDrawer ? <ChevronLeft className="h-4 w-4" /> : sidebarCollapsed ? <ChevronRight className="h-4 w-4" /> : <ChevronLeft className="h-4 w-4" />}
         </Button>
       </div>
 
@@ -176,27 +172,33 @@ export const Sidebar = () => {
       <div className="flex-1 overflow-y-auto py-4">
         {navGroups.map((group) => (
           <div key={group.label} className="mb-4 px-2">
-            {!sidebarCollapsed && (
+            {(!sidebarCollapsed || isMobileDrawer) && (
               <h3 className="mb-2 px-2 text-[10px] font-bold tracking-wider text-muted-foreground uppercase">
                 {group.label}
               </h3>
             )}
             <div className="space-y-1">
               {group.items.filter(item => !item.hidden).map((item) => {
-                const isActive = pathname === item.href || pathname.startsWith(`${item.href}/`);
+                const isActive =
+                  item.href === '/dashboard'
+                    ? pathname === '/dashboard'
+                    : pathname === item.href || pathname.startsWith(`${item.href}/`);
                 return (
                   <Link
                     key={item.href}
                     href={item.href}
+                    onClick={() => {
+                      if (isMobileDrawer) setMobileSidebarOpen(false);
+                    }}
                     className={cn(
                       "flex items-center gap-3 rounded-md px-2 py-1.5 text-sm transition-colors",
                       isActive 
-                        ? "bg-white border-l-2 border-[#378ADD] text-foreground font-medium" 
+                        ? "bg-slate-50 border-l-2 border-[#378ADD] text-foreground font-medium" 
                         : "text-muted-foreground hover:bg-slate-50 hover:text-foreground"
                     )}
                   >
                     <item.icon className="h-4 w-4 shrink-0" />
-                    {!sidebarCollapsed && (
+                    {(!sidebarCollapsed || isMobileDrawer) && (
                       <div className="flex flex-1 items-center justify-between">
                         <span>{item.label}</span>
                         {item.badge !== undefined && item.badge > 0 && (
@@ -218,24 +220,47 @@ export const Sidebar = () => {
       <div className="border-t p-2">
         <div className={cn(
           "flex items-center gap-3 rounded-md p-2",
-          !sidebarCollapsed && "hover:bg-slate-50"
+          (!sidebarCollapsed || isMobileDrawer) && "hover:bg-slate-50"
         )}>
-          <div className="flex h-8 w-8 items-center justify-center rounded-full bg-[#378ADD] text-[10px] font-medium text-white">
+          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#378ADD] text-[10px] font-medium text-white">
             {user?.name?.split(' ').map(n => n[0]).join('').toUpperCase() || 'AD'}
           </div>
-          {!sidebarCollapsed && (
+          {(!sidebarCollapsed || isMobileDrawer) && (
             <div className="flex flex-1 flex-col overflow-hidden">
               <span className="truncate text-xs font-medium text-foreground">{user?.name}</span>
               <span className="text-[10px] text-muted-foreground capitalize">{user?.role}</span>
             </div>
           )}
-          {!sidebarCollapsed && (
+          {(!sidebarCollapsed || isMobileDrawer) && (
             <Button variant="ghost" size="icon" onClick={handleLogout} className="h-8 w-8 text-muted-foreground hover:text-red-500">
               <LogOut className="h-4 w-4" />
             </Button>
           )}
         </div>
       </div>
-    </aside>
+    </>
+  );
+
+  return (
+    <>
+      <aside className={cn(
+        "hidden lg:flex flex-col border-r bg-white transition-all duration-300 shrink-0",
+        sidebarCollapsed ? "w-[60px]" : "w-[220px]"
+      )}>
+        {renderSidebarContent(false)}
+      </aside>
+
+      {mobileSidebarOpen && (
+        <div className="fixed inset-0 z-50 flex lg:hidden">
+          <div
+            className="fixed inset-0 bg-slate-900/50"
+            onClick={() => setMobileSidebarOpen(false)}
+          />
+          <aside className="relative z-10 flex w-[240px] flex-col border-r bg-white shadow-xl">
+            {renderSidebarContent(true)}
+          </aside>
+        </div>
+      )}
+    </>
   );
 };

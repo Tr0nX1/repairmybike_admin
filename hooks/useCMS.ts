@@ -22,8 +22,11 @@ export const useCMS = () => {
   const bannersQuery = useQuery<Banner[]>({
     queryKey: ['banners'],
     queryFn: async () => {
-      const response = await get<ApiResponse<Banner[]>>('/api/cms/banners/');
-      return response.data;
+      const response = await get<Banner[] | PaginatedResponse<Banner> | ApiResponse<Banner[]>>('/api/cms/banners/');
+      if (Array.isArray(response)) return response;
+      if ('results' in response && Array.isArray(response.results)) return response.results;
+      if ('data' in response && Array.isArray(response.data)) return response.data;
+      return [];
     },
   });
 
